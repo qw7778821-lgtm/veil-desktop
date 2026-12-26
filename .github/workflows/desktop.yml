@@ -1,0 +1,51 @@
+name: Desktop verification
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  Windows:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet publish Veil.csproj -c Release -o dist
+      - name: Test actual UI and exported PNG
+        run: |
+          $p = Start-Process .\dist\Veil.exe -ArgumentList '--verify' -PassThru
+          if (-not $p.WaitForExit(60000)) { throw 'Desktop test timeout' }
+          if (Test-Path verify-error.txt) { Get-Content verify-error.txt }
+          if ($p.ExitCode -ne 0 -or !(Test-Path proof.png)) { throw 'WebView2 test failed' }
+          Add-Type -AssemblyName System.Drawing
+          $img = [System.Drawing.Bitmap]::FromFile((Resolve-Path proof.png).Path)
+          if ($img.Width -ne 1899 -or $img.Height -ne 364) { throw 'Canvas dimensions' }
+          foreach ($x in 363,1306) {
+            $pixel = $img.GetPixel($x,213)
+            if ($pixel.A -ne 255 -or $pixel.R -ne 18 -or $pixel.G -ne 19 -or $pixel.B -ne 23) { throw 'Redaction incomplete' }
+          }
+          $img.Dispose()
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Veil-Windows-x64
+          path: |
+            dist/Veil.exe
+            proof.png
+  Mac:
+    runs-on: macos-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: bash build-mac.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Veil-Mac
+          include-hidden-files: true
+          path: |
+            .build/Veil-Mac-arm64.zip
+            .build/veil-test.png
