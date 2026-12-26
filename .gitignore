@@ -1,0 +1,7 @@
+.build/
+bin/
+obj/
+dist/
+.DS_Store
+proof.png
+verify-error.txt

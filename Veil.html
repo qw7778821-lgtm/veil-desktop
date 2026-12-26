@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src blob: data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Veil · 隐墨</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f5f3;color:#171719;font:15px -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif}button,input{font:inherit}
+button{background:none;border:0;border-radius:99px;color:inherit;cursor:pointer;padding:11px 20px;font-weight:550;transition:background .18s,transform .18s}button:hover{background:#16171a0b}button:active{transform:scale(.96)}button:disabled{opacity:.35;pointer-events:none}button:focus-visible{outline:3px solid #5296eb;outline-offset:2px}
+[hidden]{display:none!important}header,footer,nav,.row{display:flex;align-items:center;gap:10px}header{padding:24px 4vw;min-height:90px}strong{font-size:24px;letter-spacing:-1px}i{width:35px;height:32px;transform:rotate(-22deg);position:relative;display:inline-block}i:after,i:before{content:'';position:absolute;width:32px;height:14px;background:#171718;border-radius:20px;top:1px}i:after{top:17px;left:-5px;background:#5071f1}
+.spacer{flex:1}.primary{background:#171718;color:white;padding:13px 25px}.primary:hover{background:#3155d6}.blue{background:#3458de;color:white}.blue:hover{background:#2544b7}
+main{text-align:center;min-height:calc(100vh - 166px);display:grid;place-items:center}h1{font-size:clamp(35px,5.4vw,83px);font-weight:650;letter-spacing:-.055em;margin:12px 0}p,small{color:#66676d;font-weight:400}p{font-size:17px;line-height:1.6;margin:10px 16px 30px}#cover{padding:12px 0 40px}#art{width:min(510px,90vw);display:block;margin:auto}#cover button{padding:16px 33px;font-size:17px}#cover small{display:block;margin-top:18px}
+footer{padding:16px 4vw;justify-content:space-between;color:#63666a;font-size:13px}footer button{font-size:13px;padding:9px 14px}#editor{max-width:96vw;width:100%;margin:auto}#stage{display:flex;justify-content:center;align-items:center;height:calc(100vh - 273px);min-height:300px;overflow:auto;padding:20px}#surface{flex-shrink:0;max-width:100%;max-height:100%;object-fit:contain;box-shadow:0 10px 32px #151a3315,0 0 0 1px #16172010;cursor:crosshair;touch-action:none;border-radius:2px}nav{margin:12px auto;justify-content:center;flex-wrap:wrap}nav>div{background:white;border:1px solid #e8e8e7;border-radius:30px;padding:4px;display:flex;align-items:center}nav button{padding:10px 16px;font-size:14px}button[aria-pressed=true]{background:#edeef0}
+.tint{padding:0;width:24px;height:24px;box-shadow:0 0 0 1px #0002 inset;margin:8px 9px}.tint[aria-pressed=true]{outline:2px solid #111;outline-offset:3px}
+#note{min-height:22px;color:#545862;font-size:14px;margin:8px auto}#msg{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#141516;color:white;box-shadow:0 7px 30px #0002;padding:12px 20px;border-radius:26px;max-width:90vw;z-index:2}
+body.drag:after{content:"松开，加入画布";position:fixed;inset:12px;background:#eff3fff5;border:2px dashed #3155d6;border-radius:25px;display:grid;place-items:center;font-size:36px;pointer-events:none}#review{background:#101114;color:white;position:fixed;inset:0;z-index:1;display:flex;align-items:center;flex-direction:column;justify-content:center;padding:18px}#review small{color:#cacad1}#proof{max-width:94%;max-height:74vh;overflow:auto;margin:16px auto}#proof img{display:block;max-width:100%;max-height:73vh;margin:auto;cursor:zoom-in}#proof img.full{max-width:none;max-height:none;cursor:zoom-out}
+@media(max-width:760px){header{padding:16px;gap:5px}header button{padding:10px;font-size:14px}.primary{padding:12px 16px}nav{gap:5px}nav button{padding:10px}#stage{height:46vh;padding:10px}footer{flex-wrap:wrap}#cover small{font-size:12px}}
+@media(prefers-reduced-motion:reduce){button{transition:none}}
+#surface.zoom{max-height:none;max-width:none;margin:auto}
+#stage:has(.zoom){justify-content:flex-start;align-items:flex-start}
+#zoom{min-width:66px}#review small{margin-top:6px}
+@media(min-width:1200px){#cover p{font-size:19px}}
+</style>
+<header><i></i><strong>Veil</strong><span class="spacer"></span><button id="reset" hidden>清空</button><button id="more" hidden>添加图片</button><button class="primary" id="reviewBtn" hidden>检查并导出</button></header>
+<main>
+<section id="cover"><canvas id="art" width="1020" height="488" aria-label="使用实色墨条遮住示例邮箱"></canvas>
+<h1>只分享想给人看的。</h1>
+<p>框住隐私，拼好截图，导出一张干净的图片。</p>
+<button class="primary" id="open">选择截图</button> <button id="try">试用示例</button>
+<small>支持拖入或粘贴 · 一次最多 6 张 · 在设备上处理</small></section>
+<section id="editor" hidden>
+<div id="stage"><canvas id="surface" aria-label="在图上拖动以添加不透明遮盖"></canvas></div>
+<div id="note"></div>
+<nav aria-label="编辑工具">
+<div><button id="zoom" title="切换原始像素与适应窗口">放大</button><button id="undo">撤销</button><button id="redo">重做</button></div>
+<div><button id="vert" aria-pressed="true">竖排</button><button id="horiz" aria-pressed="false">横排</button><button id="apply">同位置遮盖</button></div>
+<div><button class="tint" data-tint="#ffffff" aria-label="白纸" style="background:#fff"></button><button class="tint" data-tint="#dde5f9" aria-label="雾蓝" style="background:#dde5f9"></button><button class="tint" data-tint="#f4e2cf" aria-label="杏色" style="background:#f4e2cf"></button><button class="tint" data-tint="#1b1c20" aria-label="墨黑" style="background:#1b1c20"></button><button id="plain">无留白</button></div>
+</nav>
+</section>
+</main>
+<footer><span>隐墨　/　离线图片工具</span><button id="help">使用说明</button></footer>
+<input type="file" id="pick" accept="image/png,image/jpeg,image/webp" multiple hidden>
+<div id="review" role="dialog" aria-label="检查成图" aria-modal="true" hidden><b>请确认所有隐私都已盖住</b><small>只导出此处看到的画面 · 点图片切换原始尺寸</small><div id="proof"><img alt="实际导出 PNG 预览"></div><div class="row"><button id="back">继续编辑</button><button id="copy">复制图片</button><button class="blue" id="save">保存 PNG</button></div></div>
+<div id="msg" role="status" hidden></div>
+<script>
+'use strict'
+const $=id=>document.getElementById(id)
+const area=$('surface'),ctx=area.getContext('2d'),preview=$('proof').firstElementChild
+let imgs=[],historyStack=[],future=[],masks=[],boxes=[],horizontal=false,tint='#dde5f9',plain=false,drag=null,epoch=0,exportURL=null,output=null,busy=false,timer,example=false
+function notice(s){$('msg').textContent=s;$('msg').hidden=false;clearTimeout(timer);timer=setTimeout(()=>$('msg').hidden=true,3800)}
+function arrangement(images,row,pad){
+ const primary=row?'width':'height',secondary=row?'height':'width'
+ const breadth=Math.max(...images.map(i=>i[secondary])),gap=pad?Math.max(8,Math.round(breadth*.038)):0
+ let cursor=gap
+ const rects=images.map(i=>{
+   let x=cursor,y=gap+Math.floor((breadth-i[secondary])/2)
+   cursor+=i[primary]+gap
+   return {x:row?x:y,y:row?y:x,w:i.width,h:i.height}
+ })
+ const w=row?cursor:breadth+gap*2,h=row?breadth+gap*2:cursor
+ const scale=Math.min(1,12000/Math.max(w,h),Math.sqrt(22000000/(w*h)))
+ return {rects:rects.map(r=>Object.fromEntries(Object.entries(r).map(([k,v])=>[k,Math.round(v*scale)]))),width:Math.round(w*scale),height:Math.round(h*scale)}
+}
+function normalized(a,b,r,index){return {i:index,x0:Math.max(0,(Math.min(a.x,b.x)-r.x)/r.w),x1:Math.min(1,(Math.max(a.x,b.x)-r.x)/r.w),y0:Math.max(0,(Math.min(a.y,b.y)-r.y)/r.h),y1:Math.min(1,(Math.max(a.y,b.y)-r.y)/r.h)}}
+function paintMask(c,m,r){const x=Math.max(0,Math.floor(m.x0*r.w)-1),y=Math.max(0,Math.floor(m.y0*r.h)-1)
+ c.fillStyle='#121317';c.fillRect(r.x+x,r.y+y,Math.min(r.w,Math.ceil(m.x1*r.w)+1)-x,Math.min(r.h,Math.ceil(m.y1*r.h)+1)-y)}
+function paint(){
+ if(!imgs.length)return
+ const shape=arrangement(imgs,horizontal,!plain);boxes=shape.rects
+ if(area.width!==shape.width)area.width=shape.width
+ if(area.height!==shape.height)area.height=shape.height
+ ctx.fillStyle=plain?'white':tint;ctx.fillRect(0,0,area.width,area.height)
+ boxes.forEach((r,i)=>ctx.drawImage(imgs[i],r.x,r.y,r.w,r.h))
+ for(const m of masks)paintMask(ctx,m,boxes[m.i])
+ if(drag?.m)paintMask(ctx,drag.m,boxes[drag.m.i])
+ $('note').textContent=(example?'示例 · ':'')+imgs.length+' 张　'+area.width+' × '+area.height+'　'+(masks.length?'已遮盖 '+masks.length+' 处':'在图片上拖动，框住隐私')
+ $('undo').disabled=!historyStack.length;$('redo').disabled=!future.length;$('apply').disabled=imgs.length<2||!masks.length
+ for(let id of ['vert','horiz','plain'])$(id).setAttribute('aria-pressed',id==='plain'?plain:id==='vert'?!horizontal:horizontal)
+ for(const el of document.querySelectorAll('.tint'))el.setAttribute('aria-pressed',!plain&&el.dataset.tint===tint)
+}
+function setMode(active){$('cover').hidden=active;for(let id of ['reset','more','reviewBtn','editor'])$(id).hidden=!active}
+$('zoom').onclick=()=>{
+ const full=area.classList.toggle('zoom')
+ $('zoom').textContent=full?'适应':'放大'
+ $('zoom').setAttribute('aria-pressed',full)
+ if(full){const stage=$('stage');stage.scrollLeft=(stage.scrollWidth-stage.clientWidth)/2;stage.scrollTop=(stage.scrollHeight-stage.clientHeight)/2}
+}
+function change(next){historyStack.push(masks);if(historyStack.length>100)historyStack.shift();future=[];masks=next;paint()}
+function adjust(from,to){if(from.length){to.push(masks);masks=from.pop();paint()}}
+$('undo').onclick=()=>adjust(historyStack,future);$('redo').onclick=()=>adjust(future,historyStack)
+$('apply').onclick=()=>{const last=masks.at(-1);if(!last)return
+ const copies=imgs.map((_,i)=>({...last,i})).filter(m=>!masks.some(v=>v.i===m.i&&v.x0===m.x0&&v.y0===m.y0&&v.x1===m.x1&&v.y1===m.y1))
+ if(copies.length)change([...masks,...copies]);notice('已按相对位置同步最后一处遮盖，请逐张检查')}
+$('horiz').onclick=()=>{horizontal=true;paint()};$('vert').onclick=()=>{horizontal=false;paint()}
+$('plain').onclick=()=>{plain=!plain;paint()}
+for(const el of document.querySelectorAll('.tint'))el.onclick=()=>{tint=el.dataset.tint;plain=false;paint()}
+function xy(e){
+ const r=area.getBoundingClientRect(),s=Math.min(r.width/area.width,r.height/area.height)
+ return {x:(e.clientX-r.left-r.width/2)/s+area.width/2,y:(e.clientY-r.top-r.height/2)/s+area.height/2}
+}
+area.onpointerdown=e=>{if(busy||drag||e.button!==0)return;let a=xy(e),i=boxes.findIndex(r=>a.x>=r.x&&a.y>=r.y&&a.x<r.x+r.w&&a.y<r.y+r.h);if(i<0)return;area.setPointerCapture(e.pointerId);drag={id:e.pointerId,i,a}}
+area.onpointermove=e=>{if(drag?.id!==e.pointerId)return;drag.m=normalized(drag.a,xy(e),boxes[drag.i],drag.i);if(e.type==='pointermove'){if(!drag.frame)drag.frame=requestAnimationFrame(()=>{if(drag){drag.frame=0;paint()}})}else paint()}
+area.onpointerup=e=>{if(drag?.id!==e.pointerId)return;area.onpointermove(e);let m=drag.m;drag=null;if(m.x1>m.x0&&m.y1>m.y0)change([...masks,m]);else paint()}
+area.onlostpointercapture=()=>{if(drag){drag=null;paint()}}
+function closePreview(){for(const el of document.querySelectorAll('main,header,footer'))el.inert=false;epoch++;$('review').hidden=true;preview.removeAttribute('src');preview.className='';if(exportURL)URL.revokeObjectURL(exportURL);exportURL=null;output=null;busy=false}
+function clearAll(){if(area.classList.contains('zoom'))$('zoom').click();closePreview();imgs.forEach(i=>i.close?.());imgs=[];masks=[];historyStack=[];future=[];drag=null;example=false;area.width=area.height=1;setMode(false)}
+$('reset').onclick=()=>{if(example||confirm('移除本次导入的图片和遮盖？原文件会保留。'))clearAll()}
+$('open').onclick=$('more').onclick=()=>$('pick').click()
+async function add(list){
+ if(!$('review').hidden||busy||!list.length)return
+ if(example)clearAll()
+ const id=epoch;busy=true
+ let skipped=0,pixels=imgs.reduce((n,i)=>n+i.width*i.height,0)
+ try{for(const f of list){
+   if(imgs.length>=6||f.size>32000000||!/^image\/(png|jpeg|webp)$/.test(f.type)){skipped++;continue}
+   try{let img=await createImageBitmap(f)
+     if(epoch!==id){img.close();return}
+     if(img.width*img.height+pixels>42000000||Math.max(img.width,img.height)>18000){img.close();skipped++;continue}
+     pixels+=img.width*img.height;imgs.push(img)
+   }catch{skipped++}
+ }
+ if(id!==epoch)return
+ if(imgs.length){setMode(true);paint()}
+ if(skipped)notice('有 '+skipped+' 张无法加入。仅限 PNG、JPEG、WebP，最多 6 张，共 4200 万像素。')
+ }finally{if(epoch===id)busy=false}
+}
+$('pick').onchange=e=>{add([...e.target.files]);e.target.value=''}
+window.onpaste=e=>{const files=[...e.clipboardData.files];if(files.length){e.preventDefault();add(files)}}
+window.ondragover=e=>{e.preventDefault();if($('review').hidden)document.body.classList.add('drag')}
+window.ondragleave=e=>{if(!e.relatedTarget)document.body.classList.remove('drag')}
+window.ondrop=e=>{e.preventDefault();document.body.classList.remove('drag');add([...e.dataTransfer.files])}
+$('reviewBtn').onclick=()=>{
+ if(busy||drag)return
+ busy=true;let token=++epoch;paint()
+ area.toBlob(blob=>{
+ if(token!==epoch)return
+ busy=false;if(!blob){notice('生成失败，请减少图片数量');return}
+ output=blob;exportURL=URL.createObjectURL(blob);preview.src=exportURL;$('review').hidden=false;for(const el of document.querySelectorAll('main,header,footer'))el.inert=true;$('back').focus()
+ },'image/png')
+}
+preview.onclick=()=>preview.classList.toggle('full')
+$('back').onclick=closePreview
+$('save').onclick=()=>{if(!output)return;
+ if(window.webkit?.messageHandlers?.savePNG||window.chrome?.webview){
+  const reader=new FileReader()
+  reader.onload=()=>{const data=reader.result.split(',')[1]
+   if(window.webkit?.messageHandlers?.savePNG)window.webkit.messageHandlers.savePNG.postMessage(data)
+   else window.chrome.webview.postMessage(data)}
+  reader.readAsDataURL(output);return
+ }
+ let a=document.createElement('a');a.href=exportURL;a.download='Veil-'+Date.now()+'.png';a.click()}
+$('copy').onclick=async()=>{try{await navigator.clipboard.write([new ClipboardItem({'image/png':output})]);notice('已复制检查过的成图')}catch{notice('浏览器未允许复制，请保存 PNG')}}
+window.onkeydown=e=>{
+ if(!$('review').hidden){if(e.key==='Escape')closePreview();if(e.key==='Tab'){const focus=[$('back'),$('copy'),$('save')];e.preventDefault();focus[(focus.indexOf(document.activeElement)+(e.shiftKey?2:1))%3].focus()}return}
+ if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='z'){e.preventDefault();$(e.shiftKey?'redo':'undo').click()}
+}
+$('help').onclick=()=>alert('拖入或粘贴 1–6 张图片，按导入顺序排列。拖动框选，用不透明色盖住文字。撤销支持 Ctrl / ⌘ + Z。\n\n「同位置遮盖」把最后一个框按比例复制到每张图，请在导出前逐张检查。图片过大时成图会缩小。\n\n导出为重新绘制的 PNG，保留原文件。不会自动检测秘密，也不会上传。关闭页面后无法恢复编辑。')
+function exampleImage(n){let c=document.createElement('canvas');c.width=930;c.height=338
+ let g=c.getContext('2d');g.fillStyle='white';g.fillRect(0,0,930,338);g.fillStyle='#24262e';g.font='bold 48px Helvetica,Arial,sans-serif';g.fillText(['Morgan Lin','Harper Wei'][n],254,153)
+ g.fillStyle='#767a85';g.font='33px Helvetica,Arial,sans-serif';g.fillText(['morgan@example.org','harper@example.org'][n],254,213)
+ let grad=g.createLinearGradient(65,98,205,240);grad.addColorStop(0,n?'#ffda91':'#8ef0ee');grad.addColorStop(.55,n?'#fe664a':'#4665ec');grad.addColorStop(1,n?'#8b274b':'#0c1e70');g.fillStyle=grad;g.beginPath();g.arc(139,169,74,0,Math.PI*2);g.fill()
+ return c}
+$('try').onclick=()=>{if(busy)return;example=true;imgs=[exampleImage(0),exampleImage(1)];setMode(true);paint();notice('试试框住一个邮箱，再点「同位置遮盖」')}
+const pen=$('art').getContext('2d'),sample=exampleImage(0)
+function cover(t){if($('cover').hidden)return
+ pen.clearRect(0,0,1020,488);pen.save();pen.translate(510,241);pen.rotate(-.075)
+ pen.shadowColor='#12225527';pen.shadowBlur=54;pen.shadowOffsetY=26
+ pen.fillStyle='white';pen.beginPath();pen.roundRect(-386,-139,772,278,56);pen.fill();pen.shadowColor='transparent';pen.clip();pen.drawImage(sample,-386,-139,772,278)
+ let k=matchMedia('(prefers-reduced-motion: reduce)').matches?1:Math.min(1,Math.max(.01,t/930));pen.fillStyle='#18191b';pen.beginPath();pen.roundRect(-185,7,318*(1-(1-k)**4),49,25);pen.fill();pen.restore()
+ if(k<1)requestAnimationFrame(cover)}
+cover(0)
+</script></html>
