@@ -30,9 +30,16 @@ class Window:Form {
             core.Settings.AreDevToolsEnabled=false;
             core.Settings.IsStatusBarEnabled=false;
             core.NewWindowRequested+=(_,e)=>e.Handled=true;
-            core.NavigationStarting+=(_,e)=>{if(e.Uri!="about:blank")e.Cancel=true;};
+            // NavigateToString may start on a data URI before reporting about:blank.
+            // Only the first app-initiated load of the embedded document is allowed.
+            bool initialLoad=true;
+            core.NavigationStarting+=(_,e)=>{
+                if(!initialLoad || e.IsUserInitiated || e.IsRedirected){e.Cancel=true;return;}
+                initialLoad=false;
+            };
+            core.DownloadStarting+=(_,e)=>e.Cancel=true;
             core.WebMessageReceived+=(_,e)=>{
-                if(e.Source!="about:blank")return;
+                if(initialLoad||e.Source!=core.Source)return;
                 try{
                     var data=Convert.FromBase64String(e.TryGetWebMessageAsString());
                     if(!data.AsSpan().StartsWith(new byte[]{137,80,78,71,13,10,26,10}))return;
@@ -43,7 +50,7 @@ class Window:Form {
             };
             if(test)core.NavigationCompleted+=async(_,e)=>{
                 try{
-                    if(!e.IsSuccess)throw new Exception(e.WebErrorStatus.ToString());
+                    if(!e.IsSuccess)throw new Exception("Embedded document: "+e.WebErrorStatus.ToString());
                     string result=await core.ExecuteScriptAsync("""
                     $('try').click();let r0=boxes[0];change([normalized({x:r0.x+250,y:r0.y+175},{x:r0.x+650,y:r0.y+230},r0,0)]);$('apply').click();$('horiz').click();$('undo').click();$('redo').click();$('reviewBtn').click();masks.length
                     """);
