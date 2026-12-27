@@ -58,13 +58,30 @@ function arrangement(images,row,pad){
  })
  const w=row?cursor:breadth+gap*2,h=row?breadth+gap*2:cursor
  const scale=Math.min(1,12000/Math.max(w,h),Math.sqrt(22000000/(w*h)))
- return {rects:rects.map(r=>Object.fromEntries(Object.entries(r).map(([k,v])=>[k,Math.round(v*scale)]))),width:Math.round(w*scale),height:Math.round(h*scale)}
+ // Round shared boundaries once. Independent rounding of origin and size
+ // can overwrite the previous image's final row or leave a white seam.
+ const width=Math.max(1,Math.round(w*scale)),height=Math.max(1,Math.round(h*scale))
+ const length=row?width:height,cross=row?height:width
+ let edge=0
+ const scaled=rects.map((r,i)=>{
+   const start=row?r.x:r.y,span=row?r.w:r.h
+   const stop=length-(rects.length-i-1) // reserve a pixel per remaining image
+   const lo=Math.min(stop-1,Math.max(edge,Math.round(start*scale)))
+   const hi=Math.min(stop,Math.max(lo+1,Math.round((start+span)*scale)))
+   const size=Math.min(cross,Math.max(1,Math.round((row?r.h:r.w)*scale)))
+   const offset=Math.min(cross-size,Math.round((row?r.y:r.x)*scale))
+   edge=hi
+   return row?{x:lo,y:offset,w:hi-lo,h:size}:{x:offset,y:lo,w:size,h:hi-lo}
+ })
+ return {rects:scaled,width,height}
 }
 function normalized(a,b,r,index){return {i:index,x0:Math.max(0,(Math.min(a.x,b.x)-r.x)/r.w),x1:Math.min(1,(Math.max(a.x,b.x)-r.x)/r.w),y0:Math.max(0,(Math.min(a.y,b.y)-r.y)/r.h),y1:Math.min(1,(Math.max(a.y,b.y)-r.y)/r.h)}}
 function paintMask(c,m,r){const x=Math.max(0,Math.floor(m.x0*r.w)-1),y=Math.max(0,Math.floor(m.y0*r.h)-1)
  c.fillStyle='#121317';c.fillRect(r.x+x,r.y+y,Math.min(r.w,Math.ceil(m.x1*r.w)+1)-x,Math.min(r.h,Math.ceil(m.y1*r.h)+1)-y)}
+let revision=0
 function paint(){
  if(!imgs.length)return
+ revision++
  const shape=arrangement(imgs,horizontal,!plain);boxes=shape.rects
  if(area.width!==shape.width)area.width=shape.width
  if(area.height!==shape.height)area.height=shape.height
@@ -131,9 +148,12 @@ window.ondrop=e=>{e.preventDefault();document.body.classList.remove('drag');add(
 $('reviewBtn').onclick=()=>{
  if(busy||drag)return
  busy=true;let token=++epoch;paint()
+ const snapshot=revision
  area.toBlob(blob=>{
  if(token!==epoch)return
- busy=false;if(!blob){notice('生成失败，请减少图片数量');return}
+ busy=false
+ if(snapshot!==revision){notice('图片或遮盖已变化，请重新检查并导出');return}
+ if(!blob){notice('生成失败，请减少图片数量');return}
  output=blob;exportURL=URL.createObjectURL(blob);preview.src=exportURL;$('review').hidden=false;for(const el of document.querySelectorAll('main,header,footer'))el.inert=true;$('back').focus()
  },'image/png')
 }

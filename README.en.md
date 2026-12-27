@@ -21,3 +21,7 @@ If this helped, a star makes the project easier to find again.
 ---
 
 [Flow Island · 灵境岛](https://github.com/qw7778821-lgtm/flow-island)　·　[Parallax · 比照](https://github.com/qw7778821-lgtm/parallax-desktop)　·　[QW Studio](https://qw7778821-lgtm.github.io/)　·　[MIT](LICENSE)
+
+### Joining and export checks
+
+Run `node geometry.cjs` to exercise 8,000 layouts offline. With Playwright and Chromium, run `node check-preview.cjs` (set `VEIL_CHROME=1` for installed Chrome). The test delays a PNG callback, adds a second mask and checks that only the new preview can be saved. It uses built-in samples. If an edit interrupts encoding, review and export again.

@@ -13,6 +13,7 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
+      - run: node geometry.cjs
       - run: dotnet publish Veil.csproj -c Release -o dist
       - name: Test actual UI and exported PNG
         run: |

@@ -35,3 +35,7 @@ Veil is an offline screenshot compositor with manual opaque masks, repeat positi
 ---
 
 [Flow Island · 灵境岛](https://github.com/qw7778821-lgtm/flow-island)　·　[Parallax · 比照](https://github.com/qw7778821-lgtm/parallax-desktop)　·　[QW Studio](https://qw7778821-lgtm.github.io/)　·　[MIT](LICENSE)
+
+### 拼接边界与导出时序
+
+运行 `node geometry.cjs` 可离线检查 8,000 组拼接设置。另有 Playwright 与 Chromium 时，运行 `node check-preview.cjs`。使用已安装的 Chrome 可设置环境变量 `VEIL_CHROME=1`。测试只读取内置示例，模拟生成 PNG 期间追加遮盖，确认旧快照被丢弃，再解码新图检查两处遮盖。实际使用中若提示内容变化，请重新检查并导出。
