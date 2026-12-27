@@ -1,10 +1,12 @@
-![隐墨 · 只分享想给人看的](cover.svg)
-
 # Veil · 隐墨
 
-分享一组聊天截图前，先把对方的名字盖上。点「放大」可以精确框选。框一次，把同样的位置遮到每张图上，再逐张检查。
+给一组聊天截图遮住同一个名字。框选一次，把实色遮盖应用到其他截图，逐张检查后拼成 PNG。
 
-**[下载最新版](https://github.com/qw7778821-lgtm/veil-desktop/releases/latest)**　·　[MIT](LICENSE)
+Redact matching regions across a batch of screenshots and export a flattened PNG, right in your browser. [English →](README.en.md)
+
+**[在线试用](https://qw7778821-lgtm.github.io/Veil.html)**　·　[Mac · Apple Silicon](https://github.com/qw7778821-lgtm/veil-desktop/releases/latest/download/Veil-Mac-arm64.zip)　·　[Windows x64](https://github.com/qw7778821-lgtm/veil-desktop/releases/latest/download/Veil.exe)　·　[HTML](https://github.com/qw7778821-lgtm/veil-desktop/releases/latest/download/Veil.html)
+
+[![给一组聊天截图遮住同一个名字。框选一次，把实色遮盖应用到其他截图，逐张检查后拼成 PNG。](demo.gif)](https://qw7778821-lgtm.github.io/Veil.html)
 
 ### 从示例开始
 
@@ -27,3 +29,9 @@ Mac 使用命令行开发工具执行 `bash build-mac.sh`。Windows 使用 .NET 
 个人开源构建，未经商业签名或 Apple 公证。请核对下载来源。
 
 Veil is an offline screenshot compositor with manual opaque masks, repeat positioning and a flattened PNG preview. No OCR or cloud service.
+
+如果它帮你少打了几次码，欢迎点 Star。反馈问题时请用虚构截图。
+
+---
+
+[Flow Island · 灵境岛](https://github.com/qw7778821-lgtm/flow-island)　·　[Parallax · 比照](https://github.com/qw7778821-lgtm/parallax-desktop)　·　[QW Studio](https://qw7778821-lgtm.github.io/)　·　[MIT](LICENSE)
